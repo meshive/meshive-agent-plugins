@@ -76,22 +76,22 @@ def installed_version(client, executable, project, env):
     return entry["version"]
 
 
-def installed_skills(home):
-    """Names of skills installed under the client's plugin area, not the whole home."""
-    area = home / "plugins" / "cache"  # Claude Code keeps installed copies here; the sibling marketplaces/ is a clone
-    if not area.is_dir():
-        area = home / "plugins"
-    return {path.parent.name for path in area.rglob("skills/*/SKILL.md")}
+def installed_root(home, version):
+    roots = [path for path in (home / "plugins" / "cache").glob(f"*/meshive/{version}") if path.is_dir()]
+    if len(roots) != 1:
+        raise AssertionError(f"expected one installed copy of version {version}, found {sorted(map(str, roots))}")
+    return roots[0]
 
 
-def check_codex_layout(home):
-    """The installed Codex plugin must use the legacy layout: no root plugin.json."""
-    folders = {path.parent.parent for path in (home / "plugins").rglob(".codex-plugin/plugin.json")}
-    if not folders:
-        raise AssertionError("codex: installed plugin has no .codex-plugin/plugin.json")
-    for folder in folders:
-        if (folder / "plugin.json").exists():
-            raise AssertionError(f"codex: unexpected root plugin.json in {folder}")
+def installed_skills(root):
+    return {path.parent.name for path in root.glob("skills/*/SKILL.md")}
+
+
+def check_codex_layout(root):
+    if not (root / ".codex-plugin/plugin.json").is_file():
+        raise AssertionError(f"codex: installed plugin has no .codex-plugin/plugin.json in {root}")
+    if (root / "plugin.json").exists():
+        raise AssertionError(f"codex: unexpected root plugin.json in {root}")
 
 
 def check_upgrade(tmp, baseline, mcp_url, selected=("claude", "codex")):
@@ -146,11 +146,12 @@ def check_upgrade(tmp, baseline, mcp_url, selected=("claude", "codex")):
         if missing:
             raise AssertionError(f"{client}: missing tools {sorted(missing)}")
         home = tmp / f"{client}-home"
-        skills = installed_skills(home)
+        root = installed_root(home, version)
+        skills = installed_skills(root)
         if skills != EXPECTED_SKILLS:
             raise AssertionError(f"{client}: expected skills {sorted(EXPECTED_SKILLS)}, got {sorted(skills)}")
         if client == "codex":
-            check_codex_layout(home)
+            check_codex_layout(root)
         print(f"{client}: updated to {version}; {len(tools)} tools at {mcp_url}, including gpus and pods; "
               f"skills {', '.join(sorted(skills))}", flush=True)
 
