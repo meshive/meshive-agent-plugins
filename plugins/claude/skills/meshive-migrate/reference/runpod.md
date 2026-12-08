@@ -70,7 +70,7 @@ It prints the asset ids on stdout, one per line, the parts in order and the mani
 
 ### The key
 
-Ask the user to create an account API key in the console (**Account › API keys**), **Read & write**, expiring after 1 day. It must reach the source only through an environment variable: never in chat, in a file, or as a command argument.
+Ask the user to create an API key in the console (**Credentials › SDK & CLI keys**), **Read & write**, expiring after 1 day. It must reach the source only through an environment variable: never in chat, in a file, or as a command argument.
 
 ### Run the script
 
@@ -81,7 +81,7 @@ Ask the user to create an account API key in the console (**Account › API keys
   ssh -T -p <port> -i <key-path> <user>@<host> 'read -r MESHIVE_API_KEY && export MESHIVE_API_KEY && bash -s -- /workspace <workspace> <prefix>'
 ```
 
-The run lasts as long as the uploads, so start it in the background if your shell has a time limit, and keep its output. If the connection drops, the script stops after the part it is uploading and removes its folder.
+The run lasts as long as the uploads, so start it in the background if your shell has a time limit, and keep its output. The script stops at the first part whose upload or progress message fails, so after a dropped connection it finishes the upload it is on, stops and removes its folder. It lists the ids uploaded so far on stderr only if stderr still works, so after a drop you won't see them. Before running it again, check that no run is still going (`ls -d /tmp/mshv.*` on the source; a run that ended removes its own folder), then look in `assets` for `<prefix>-part-*` and `<prefix>-manifest`. The script can't resume, so with the user's yes delete those with `delete_asset` before a new run with a new prefix, rather than leaving duplicates that are billed.
 
 **In the web terminal** (Runpod's **Connect** tab), or when you have no shell, the user pastes two things. First this block, with the whole script in place of the placeholder line; it only writes the script to a file:
 

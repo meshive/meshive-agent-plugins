@@ -172,10 +172,11 @@ main() {
   : >"$ids"
   export MSHV_PY=$py MSHV_WS=$workspace MSHV_PREFIX=$prefix MSHV_IDS=$ids
   # shellcheck disable=SC2016
-  filter='cat > "$FILE" &&
+  filter='trap "" PIPE
+    cat > "$FILE" &&
     asset=$("$MSHV_PY" -m meshive asset-upload "$MSHV_WS" "$FILE" --name "$MSHV_PREFIX-${FILE##*/}" --type dataset -o name < /dev/null) &&
     [ -n "$asset" ] && printf "%s\n" "$asset" >> "$MSHV_IDS" && rm -f "$FILE" &&
-    printf "Uploaded %s as %s\n" "$MSHV_PREFIX-${FILE##*/}" "$asset" >&2'
+    printf "Uploaded %s as %s\n" "$MSHV_PREFIX-${FILE##*/}" "$asset" | cat >&2'
   say "Packing and uploading one part at a time ..."
   tar -C "$src_abs" -cf - . | SHELL=/bin/sh split -b "$part" -d -a 3 --filter="$filter" - "$work/part-" ||
     die 1 "Packing or uploading stopped (see above)."
