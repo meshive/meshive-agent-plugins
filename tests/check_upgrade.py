@@ -18,6 +18,7 @@ PLUGIN = "meshive@meshive-plugins"
 PUBLISHED_MCP = "https://mcp.meshive.ai/mcp"
 DEV_MCP = "https://mcp.dev.meshive.ai/mcp"
 PACKAGE_DIRS = (".agents", ".claude-plugin", "plugins")
+EXPECTED_SKILLS = {"meshive", "meshive-pod-deploy", "meshive-pod-doctor", "meshive-migrate"}
 
 
 def run(*args, cwd, env=None):
@@ -75,7 +76,25 @@ def installed_version(client, executable, project, env):
     return entry["version"]
 
 
-def check_upgrade(tmp, baseline, mcp_url):
+def installed_skills(home):
+    """Names of skills installed under the client's plugin area, not the whole home."""
+    area = home / "plugins" / "cache"  # Claude Code keeps installed copies here; the sibling marketplaces/ is a clone
+    if not area.is_dir():
+        area = home / "plugins"
+    return {path.parent.name for path in area.rglob("skills/*/SKILL.md")}
+
+
+def check_codex_layout(home):
+    """The installed Codex plugin must use the legacy layout: no root plugin.json."""
+    folders = {path.parent.parent for path in (home / "plugins").rglob(".codex-plugin/plugin.json")}
+    if not folders:
+        raise AssertionError("codex: installed plugin has no .codex-plugin/plugin.json")
+    for folder in folders:
+        if (folder / "plugin.json").exists():
+            raise AssertionError(f"codex: unexpected root plugin.json in {folder}")
+
+
+def check_upgrade(tmp, baseline, mcp_url, selected=("claude", "codex")):
     market = tmp / "market"
     project = tmp / "project"
     market.mkdir()
@@ -99,6 +118,7 @@ def check_upgrade(tmp, baseline, mcp_url):
     env["GIT_CONFIG_COUNT"] = str(index + 1)
     clients = {"claude": os.environ.get("CLAUDE_BIN", "claude"),
                "codex": os.environ.get("CODEX_BIN", "codex")}
+    clients = {name: exe for name, exe in clients.items() if name in selected}
     for client, exe in clients.items():
         run(exe, "plugin", "marketplace", "add", MARKET_URL, cwd=project, env=env)
         verb = "install" if client == "claude" else "add"
@@ -125,7 +145,14 @@ def check_upgrade(tmp, baseline, mcp_url):
         missing = {"gpus", "pods"} - tools
         if missing:
             raise AssertionError(f"{client}: missing tools {sorted(missing)}")
-        print(f"{client}: updated to {version}; {len(tools)} tools at {mcp_url}, including gpus and pods", flush=True)
+        home = tmp / f"{client}-home"
+        skills = installed_skills(home)
+        if skills != EXPECTED_SKILLS:
+            raise AssertionError(f"{client}: expected skills {sorted(EXPECTED_SKILLS)}, got {sorted(skills)}")
+        if client == "codex":
+            check_codex_layout(home)
+        print(f"{client}: updated to {version}; {len(tools)} tools at {mcp_url}, including gpus and pods; "
+              f"skills {', '.join(sorted(skills))}", flush=True)
 
 
 if __name__ == "__main__":
@@ -134,8 +161,11 @@ if __name__ == "__main__":
     source.add_argument("--baseline", choices=("original", "revised"), default="original",
                         help="Bundled 0.1.0 package to install first (default: original)")
     source.add_argument("--from-ref", help="Use a 0.1.0 revision available in this Git checkout")
+    parser.add_argument("--client", choices=("claude", "codex", "both"), default="both",
+                        help="Client to check (default: both)")
     parser.add_argument("--dev-mcp", action="store_true", help="Check tools on the dev MCP server")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="meshive-upgrade-") as directory:
         check_upgrade(Path(directory).resolve(), args.from_ref or args.baseline,
-                      DEV_MCP if args.dev_mcp else PUBLISHED_MCP)
+                      DEV_MCP if args.dev_mcp else PUBLISHED_MCP,
+                      ("claude", "codex") if args.client == "both" else (args.client,))
