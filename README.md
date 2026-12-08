@@ -26,6 +26,19 @@ codex plugin list
 
 Open a new Codex session and try one of the prompts below.
 
+## Skills
+
+The plugins include four skills. Claude Code and Codex load them automatically when your request matches.
+
+| Skill | What it does |
+| --- | --- |
+| `meshive` | Routes any Meshive request to the right skill, tool or Docs page. |
+| `meshive-pod-deploy` | Creates a pod safely: choose a GPU and template, preview the price, confirm, then create and verify. |
+| `meshive-pod-doctor` | Diagnoses a stuck, failing or unreachable pod without changing anything. |
+| `meshive-migrate` | Moves pods, volumes and endpoints from Runpod or Vast.ai to Meshive. |
+
+If you use only the MCP server without the plugin, the `guides` tool returns the same instructions.
+
 ## First requests
 
 | Example prompt | Tool | Sign-in |
@@ -54,7 +67,7 @@ codex plugin marketplace upgrade meshive-plugins
 codex plugin list
 ```
 
-If Codex has version 0.1.0 installed and shows no Meshive tools, update to 0.1.1 or later. See the [changelog](CHANGELOG.md) for details.
+If Codex has version 0.1.0 installed and shows no Meshive tools, update to 0.1.1 or later. Version 0.2.0 also makes Codex show every Meshive tool. See the [changelog](CHANGELOG.md) for details.
 
 ## Package the Codex plugin for the OpenAI directory
 
@@ -64,7 +77,17 @@ Run the packager from the repository root with a local output path.
 python3 scripts/package_codex.py --version 0.1.2 /tmp/meshive-codex.zip
 ```
 
-OpenAI requires a higher version for updates. Use `--version` to set the directory release version independently of the Git installs. The submission ZIP uses the Codex compatibility layout. The packager writes the listing to `.codex-plugin/plugin.json` and the production MCP server and mixed OAuth configuration to `.mcp.json`. It also includes the plugin assets and the Apache 2.0 `LICENSE`. Users can check public GPU prices anonymously and sign in to access their Meshive resources. Git marketplace installs use the portable configuration in `plugins/openai/mcp.json`.
+OpenAI requires a higher version for updates. Use `--version` to set the directory release version independently of the Git installs; it changes only `version` in the packaged manifest. The `plugins/openai` folder uses the Codex plugin layout: `.codex-plugin/plugin.json` holds the listing and `.mcp.json` holds the production MCP server. The ZIP contains every tracked file in that folder, including the skills and assets, plus the Apache 2.0 `LICENSE`. The only difference is that the packager adds the mixed OAuth configuration to the ZIP's `.mcp.json`. Users can check public GPU prices anonymously and sign in to access their Meshive resources.
+
+## Develop skills
+
+The source of each skill is in `skills/<name>/`. After you edit a skill, run the sync script and commit the result, including the copies under `plugins/claude/skills/` and `plugins/openai/skills/`.
+
+```sh
+python3 scripts/sync_skills.py
+```
+
+Evaluation files are in `skills/<name>/evals/`. The sync script does not copy them into the plugins, and the submission ZIP does not include them. The test suite checks the skill format and that the copies are up to date.
 
 ## Compatibility tests
 

@@ -10,25 +10,22 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins/openai"
+MANIFEST = ".codex-plugin/plugin.json"
+MCP_CONFIG = ".mcp.json"
 
 
 def package(output, version=None):
     # Only ship version-controlled plugin files, even from a local working tree.
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=PLUGIN)
-    # The portable Codex loader rejects per-server OpenAI auth extensions.
-    # Its compatibility loader and the submission portal both accept them.
-    manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
-    manifest.pop("$schema", None)
+    manifest = (PLUGIN / MANIFEST).read_bytes()
     if version is not None:
-        manifest["version"] = version
-    openai_metadata = manifest["extensions"]["com.openai"]
-    manifest["interface"] = openai_metadata.pop("interface")
-    manifest["interface"].setdefault("capabilities", [])
-    manifest.setdefault("keywords", [])
-    manifest["mcpServers"] = "./.mcp.json"
+        data = json.loads(manifest)
+        data["version"] = version
+        manifest = (json.dumps(data, indent=2) + "\n").encode()
 
-    config = json.loads((PLUGIN / "mcp.json").read_text(encoding="utf-8"))
-    config.pop("$schema", None)
+    # The directory submission and Codex's legacy loader accept per-server OpenAI
+    # auth extensions; direct installs keep the plain config and register through OAuth.
+    config = json.loads((PLUGIN / MCP_CONFIG).read_text(encoding="utf-8"))
     server = config["mcpServers"]["meshive"]
     openai = server.setdefault("extensions", {}).setdefault("com.openai", {})
     issuer = "https://api.meshive.ai"
@@ -51,10 +48,10 @@ def package(output, version=None):
         archive = Path(staging) / "submission.zip"
         with ZipFile(archive, "w", compression=ZIP_DEFLATED) as bundle:
             for name in os.fsdecode(tracked).split("\0"):
-                if name and name not in {"plugin.json", "mcp.json"}:
+                if name and name not in {MANIFEST, MCP_CONFIG}:
                     bundle.write(PLUGIN / name, name)
-            bundle.writestr(".codex-plugin/plugin.json", json.dumps(manifest, indent=2) + "\n")
-            bundle.writestr(".mcp.json", json.dumps(config, indent=2) + "\n")
+            bundle.writestr(MANIFEST, manifest)
+            bundle.writestr(MCP_CONFIG, json.dumps(config, indent=2) + "\n")
             bundle.write(ROOT / "LICENSE", "LICENSE")
         archive.replace(output)
 

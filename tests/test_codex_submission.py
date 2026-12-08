@@ -8,30 +8,35 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins/openai"
+MANIFEST = ".codex-plugin/plugin.json"
+GENERATED = {MANIFEST, ".mcp.json"}
+
+
+def tracked_files():
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=PLUGIN)
+    return [path for path in tracked.decode().split("\0") if path]
+
+
+def build(directory, *args):
+    output = Path(directory) / "meshive-codex.zip"
+    subprocess.run(
+        [sys.executable, ROOT / "scripts/package_codex.py", *args, output],
+        check=True, stdout=subprocess.PIPE, cwd=directory,
+    )
+    return output
 
 
 class CodexSubmission(unittest.TestCase):
-    def test_submission_zip_preserves_the_direct_install_config(self):
-        source = PLUGIN / "mcp.json"
-        original = source.read_bytes()
+    def test_submission_zip_matches_the_direct_install_folder(self):
+        sources = {name: (PLUGIN / name).read_bytes() for name in GENERATED}
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "meshive-codex.zip"
-            subprocess.run(
-                [sys.executable, ROOT / "scripts/package_codex.py", output],
-                check=True, stdout=subprocess.PIPE, cwd=directory,
-            )
+            output = build(directory)
             with ZipFile(output) as bundle:
                 self.assertIsNone(bundle.testzip())
                 self.assertNotIn("plugin.json", bundle.namelist())
                 self.assertNotIn("mcp.json", bundle.namelist())
-                manifest = json.loads(bundle.read(".codex-plugin/plugin.json"))
-                source_manifest = json.loads((PLUGIN / "plugin.json").read_bytes())
-                self.assertEqual(manifest["name"], source_manifest["name"])
-                self.assertEqual(manifest["version"], source_manifest["version"])
-                source_interface = source_manifest["extensions"]["com.openai"]["interface"]
-                self.assertEqual(manifest["interface"], {"capabilities": [], **source_interface})
-                self.assertEqual(manifest["keywords"], source_manifest.get("keywords", []))
-                self.assertEqual(manifest["mcpServers"], "./.mcp.json")
+                self.assertEqual(bundle.read(MANIFEST), sources[MANIFEST])
+
                 archived = json.loads(bundle.read(".mcp.json"))
                 server = archived["mcpServers"]["meshive"]
                 auth = server.pop("extensions")["com.openai"]["auth"]
@@ -47,28 +52,30 @@ class CodexSubmission(unittest.TestCase):
                     "tokenUrl": "https://api.meshive.ai/oauth/token",
                     "resource": server["url"],
                 })
-                self.assertEqual(archived["mcpServers"], json.loads(original)["mcpServers"])
-                self.assertNotIn("$schema", archived)
+                self.assertEqual(archived, json.loads(sources[".mcp.json"]))
                 self.assertEqual(bundle.read("LICENSE"), (ROOT / "LICENSE").read_bytes())
 
-                tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=PLUGIN)
-                package_files = [path for path in tracked.decode().split("\0") if path and path not in {"plugin.json", "mcp.json"}]
-                self.assertCountEqual(bundle.namelist(), [*package_files, ".codex-plugin/plugin.json", ".mcp.json", "LICENSE"])
-                for name in package_files:
+                self.assertIn("skills/meshive/SKILL.md", bundle.namelist())
+                self.assertFalse([n for n in bundle.namelist() if "evals/" in n])
+                files = tracked_files()
+                self.assertCountEqual(bundle.namelist(), [*files, "LICENSE"])
+                for name in files:
+                    if name in GENERATED:
+                        continue
                     with self.subTest(name=name):
                         self.assertEqual(bundle.read(name), (PLUGIN / name).read_bytes())
 
-        self.assertEqual(source.read_bytes(), original)
+        for name, content in sources.items():
+            self.assertEqual((PLUGIN / name).read_bytes(), content)
 
     def test_directory_update_can_use_a_new_version_without_changing_git_installs(self):
-        source = (PLUGIN / "plugin.json").read_bytes()
+        source = (PLUGIN / MANIFEST).read_bytes()
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "meshive.zip"
-            subprocess.run(
-                [sys.executable, ROOT / "scripts/package_codex.py", "--version", "0.1.2", output],
-                check=True, capture_output=True,
-            )
+            output = build(directory, "--version", "9.8.7")
             with ZipFile(output) as bundle:
-                manifest = json.loads(bundle.read(".codex-plugin/plugin.json"))
-                self.assertEqual(manifest["version"], "0.1.2")
-        self.assertEqual((PLUGIN / "plugin.json").read_bytes(), source)
+                manifest = json.loads(bundle.read(MANIFEST))
+                expected = json.loads(source)
+                self.assertEqual(manifest["version"], "9.8.7")
+                expected["version"] = "9.8.7"
+                self.assertEqual(manifest, expected)
+        self.assertEqual((PLUGIN / MANIFEST).read_bytes(), source)

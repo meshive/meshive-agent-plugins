@@ -37,11 +37,15 @@ def package_snapshot(market, checkout, mcp_url, *, ref=None, revised_codex=False
     else:
         archive = subprocess.check_output(["git", "archive", ref, "--", *PACKAGE_DIRS], cwd=checkout)
         subprocess.run(["tar", "-xf", "-", "-C", market], input=archive, check=True)
-    for path in ("plugins/claude/.mcp.json", "plugins/openai/mcp.json"):
+    codex_config = next(
+        path for path in ("plugins/openai/.mcp.json", "plugins/openai/mcp.json")
+        if (market / path).exists()
+    )
+    for path in ("plugins/claude/.mcp.json", codex_config):
         config = market / path
         value = json.loads(config.read_text())
         server = value["mcpServers"]["meshive"]
-        if revised_codex and path == "plugins/openai/mcp.json":
+        if revised_codex and path == codex_config:
             # The revised 0.1.0 package removed this field so Codex could load the server.
             del server["extensions"]
         if server["url"] != PUBLISHED_MCP:

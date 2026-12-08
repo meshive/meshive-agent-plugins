@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- Added four skills that Claude Code and Codex use automatically when your request matches:
+  - `meshive` routes any Meshive request to the right skill, tool or Docs page and reminds the agent to read the server's rules before it changes anything.
+  - `meshive-pod-deploy` creates a pod step by step: it picks a GPU and template, shows the price, waits for your confirmation, then creates the pod and checks that it runs.
+  - `meshive-pod-doctor` diagnoses a pod that is stuck, failing or unreachable. It only reads until you ask for a fix.
+  - `meshive-migrate` moves pods, volumes and endpoints from Runpod or Vast.ai to Meshive. It shows a plan and a cost cap first and never changes the source platform.
+- Codex now shows every Meshive tool to the model. In earlier versions Codex hid some of the tools. The Codex plugin now uses Codex's standard plugin layout, and the installation commands are unchanged.
+- To update an existing installation, follow [Update an existing installation](README.md#update-an-existing-installation) and open a new session.
+
 ## 0.1.1
 
 - Fixed an issue that prevented some Codex versions from loading Meshive tools when the MCP server configuration contained an `extensions` field. Both plugin versions were bumped so existing 0.1.0 installations can pick up the fix.
