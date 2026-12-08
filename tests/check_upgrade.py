@@ -108,7 +108,7 @@ def check_upgrade(tmp, baseline, mcp_url):
             raise AssertionError(f"{client}: expected initial installation 0.1.0, got {version}")
         print(f"{client}: installed {version}", flush=True)
 
-    expected = json.loads((ROOT / "plugins/openai/plugin.json").read_text())["version"]
+    expected = json.loads((ROOT / "plugins/openai/.codex-plugin/plugin.json").read_text())["version"]
     if expected == "0.1.0":
         raise AssertionError("Candidate must offer an upgrade from 0.1.0")
     package_snapshot(market, ROOT, mcp_url)
