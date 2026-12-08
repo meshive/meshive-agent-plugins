@@ -74,7 +74,7 @@ If Codex has version 0.1.0 installed and shows no Meshive tools, update to 0.1.1
 Run the packager from the repository root with a local output path.
 
 ```sh
-python3 scripts/package_codex.py --version 0.1.2 /tmp/meshive-codex.zip
+python3 scripts/package_codex.py --version 0.2.0 /tmp/meshive-codex.zip
 ```
 
 OpenAI requires a higher version for updates. Use `--version` to set the directory release version independently of the Git installs; it changes only `version` in the packaged manifest. The `plugins/openai` folder uses the Codex plugin layout: `.codex-plugin/plugin.json` holds the listing and `.mcp.json` holds the production MCP server. The ZIP contains every tracked file in that folder, including the skills and assets, plus the Apache 2.0 `LICENSE`. The only difference is that the packager adds the mixed OAuth configuration to the ZIP's `.mcp.json`. Users can check public GPU prices anonymously and sign in to access their Meshive resources.
