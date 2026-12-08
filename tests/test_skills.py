@@ -45,7 +45,22 @@ REQUIRED_TOOLS = {
         "logs",
         "operation_status",
     },
+    "meshive-migrate": {
+        "gpus",
+        "estimate_pod",
+        "templates",
+        "save_template",
+        "create_pod",
+        "run_command",
+        "command_status",
+        "update_pod",
+        "restart_pod",
+        "assets",
+        "pods",
+        "deploy_serving",
+    },
 }
+MIGRATE_REFERENCES = ["runpod.md", "vast-ai.md", "code-changes.md"]
 SKILLS = ROOT / "skills"
 SKILL_DIRS = sorted(p for p in SKILLS.iterdir() if p.is_dir()) if SKILLS.is_dir() else []
 
@@ -142,6 +157,15 @@ class SkillChecks(unittest.TestCase):
                 _, body = parse_frontmatter(path.read_text(encoding="utf-8"))
                 missing = required - set(tool_table_names(body))
                 self.assertFalse(missing, f"{name} Tools table lacks {sorted(missing)}")
+
+    def test_migrate_references_exist(self):
+        skill = SKILLS / "meshive-migrate"
+        self.assertTrue((skill / "SKILL.md").is_file(), "meshive-migrate has no SKILL.md")
+        links = set(re.findall(r"\]\(([^)\s#]+)", skill_text(skill)))
+        for name in MIGRATE_REFERENCES:
+            with self.subTest(reference=name):
+                self.assertTrue((skill / "reference" / name).is_file(), f"reference/{name} is missing")
+                self.assertIn(f"reference/{name}", links, f"SKILL.md does not link reference/{name}")
 
     def test_relative_links_resolve(self):
         for skill in SKILL_DIRS:
