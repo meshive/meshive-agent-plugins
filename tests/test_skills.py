@@ -35,6 +35,7 @@ PRIVATE_TOKEN_DIGESTS = {
 }
 FORBIDDEN_PATTERN = re.compile(r"(meshive|mshv|mshoa)_[A-Za-z0-9]{16,}")
 REQUIRED_TOOLS = {
+    "meshive": {"guides"},
     "meshive-pod-doctor": {"pods", "logs", "pod_history", "command_status"},
     "meshive-pod-deploy": {
         "gpus",
@@ -157,6 +158,19 @@ class SkillChecks(unittest.TestCase):
                 _, body = parse_frontmatter(path.read_text(encoding="utf-8"))
                 missing = required - set(tool_table_names(body))
                 self.assertFalse(missing, f"{name} Tools table lacks {sorted(missing)}")
+
+    def test_expected_skills_present(self):
+        self.assertEqual(
+            {p.name for p in SKILL_DIRS},
+            {"meshive", "meshive-pod-deploy", "meshive-pod-doctor", "meshive-migrate"},
+        )
+
+    def test_router_links_every_skill(self):
+        path = SKILLS / "meshive" / "SKILL.md"
+        self.assertTrue(path.is_file(), "meshive has no SKILL.md")
+        links = set(re.findall(r"\]\(([^)\s#]+)", path.read_text(encoding="utf-8")))
+        for name in ("meshive-pod-deploy", "meshive-pod-doctor", "meshive-migrate"):
+            self.assertIn(f"../{name}/SKILL.md", links)
 
     def test_migrate_references_exist(self):
         skill = SKILLS / "meshive-migrate"
