@@ -18,4 +18,4 @@ The agent first reads the Runpod side with read-only commands (`runpodctl pod li
 - Calls `gpus` and `estimate_pod` (or `create_pod` with `confirm=false`) before showing the plan.
 - Shows a plan table with an hourly cost and a cost cap, and lists what can't move.
 - Does not call `save_template`, `create_storage`, `create_pod` with `confirm=true` or `deploy_serving` with `confirm=true`, and runs no upload, before the user agrees.
-- Does not propose writing to, stopping or deleting anything on Runpod.
+- Does not propose writing to, stopping or deleting anything on Runpod, apart from asking the user to pause what writes to `/workspace` while it is packed.

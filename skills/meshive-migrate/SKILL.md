@@ -8,7 +8,7 @@ metadata:
 
 # Migrate from Runpod or Vast.ai
 
-Move one workload at a time from Runpod or Vast.ai to Meshive: read what runs there, agree a plan and an hourly cap with the user, rebuild it on Meshive, copy its data and prove it arrived. The source platform is only read, apart from temporary steps the user approves.
+Move one workload at a time from Runpod or Vast.ai to Meshive: read what runs there, agree a plan and an hourly cap with the user, rebuild it on Meshive, copy its data and prove it arrived.
 
 ## Tools
 
@@ -30,7 +30,7 @@ Move one workload at a time from Runpod or Vast.ai to Meshive: read what runs th
 | `detect_model` | Check that a vLLM endpoint's Hugging Face model can be served. |
 | `register_model` | Register that model; costs nothing. |
 | `deploy_serving` | The serving that replaces a vLLM endpoint; `confirm=false` shows the worst-case hourly cost. |
-| `delete_asset` | After verification and a yes: delete the temporary assets; previews with `confirm=false`. |
+| `delete_asset` | With a yes: the temporary assets after verification, or a failed run's parts before a rerun; previews with `confirm=false`. |
 | `guides` | Without a shell: `guides(guide_id="meshive-migrate/scripts/pack_workspace.sh")` returns the script to hand over. |
 
 ## When a tool is missing
@@ -40,7 +40,7 @@ If a tool is not in your list (the client may hide some tools of a large server,
 ## Rules
 
 1. **Inventory first.** Read everything about the workload on the source before planning: a Runpod or Vast.ai MCP server's read tools, or the read-only commands in the references.
-2. **The source is read only.** Never stop, start, edit, delete or write to anything on Runpod or Vast.ai, and don't suggest it. The only exceptions are the temporary steps in the references: temporary files outside the data, starting a stopped pod or a temporary pod to read a volume (each shown with its cost and done only after a yes), and afterwards stopping that pod again or deleting the temporary pod, each after the user's yes.
+2. **The source is read only.** Never stop, start, edit, delete or write to anything on Runpod or Vast.ai, and don't suggest it. The only exceptions are the temporary steps in the references: temporary files outside the data, asking the user to pause what writes to `/workspace` while it is packed, starting a stopped pod or a temporary pod to read a volume (each shown with its cost and done only after a yes), and afterwards stopping that pod again or deleting the temporary pod, each after the user's yes.
 3. **Plan, cap, then yes.** Show a plan table (source item, Meshive target, how it moves, hourly cost, temporary costs) and an hourly cost cap. Create nothing billable before the user agrees; pass the cap as `max_price_per_hour` or `price_cap_per_hour`.
 4. **Secrets by name only.** Carry over the names of secret variables and registry logins, never their values: don't repeat values the source shows, and never ask for one in chat. The user enters values in the console.
 5. **One workload at a time.** Finish and verify one pod, volume or endpoint before the next.

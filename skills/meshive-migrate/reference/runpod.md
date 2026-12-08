@@ -74,7 +74,7 @@ Ask the user to create an API key in the console (**Credentials › SDK & CLI ke
 
 ### Run the script
 
-First ask the user to stop whatever in their pod writes to `/workspace` (the app, a training run, a notebook kernel). The user does that; you don't stop the pod. A file that changes while it is packed stops the run (see "If it stops").
+First ask the user to pause or stop whatever in their pod writes to `/workspace` (a training run, a notebook kernel, the app). The user does that; you don't stop the pod. If the writer is the container's main process (such as the app the pod's start command runs), stopping it may restart the container: ask the user to pause the work inside the app instead, or to accept a restart and run the packing afterwards. A file that changes while it is packed stops the run (see "If it stops").
 
 **Over SSH**, when `runpodctl ssh info` shows full SSH: a public IP with port 22 exposed. Runpod's proxied basic SSH has fewer features; if the command fails over it, use the web terminal. The user puts the key in the environment your shell commands run in, for example by starting you from a terminal where they ran `read -rs MESHIVE_MIGRATE_KEY && export MESHIVE_MIGRATE_KEY`. Check it with `[ -n "$MESHIVE_MIGRATE_KEY" ] && echo set`, never by printing it. Then send the key line first and the script after it:
 
@@ -101,7 +101,7 @@ bash /tmp/mshv-pack.sh /workspace <workspace> <prefix>
 
 **If it stops:** exit status 3 means too little free space. The message names the largest part size that fits (free space minus 1 GiB, in whole GiB), for example `rerun with part size 12G`, or says that even 1G doesn't fit. Show that to the user and ask before running again with it: smaller parts mean more assets to attach. The other way is `TMPDIR` set to a folder on another disk outside the data. Never delete or move the user's files to make room. Exit status 2 is a wrong argument or a missing key; 1 is anything else, with the error above it. Assets it uploaded before failing are listed on stderr; `assets` shows them by name. A new run starts over with a new prefix.
 
-Exit status 1 after `tar: <file>: file changed as we read it` and `Packing or uploading stopped` means something wrote to `/workspace` during the run. `tar` still read to the end, so every part was uploaded (and is billed) but the manifest was not. Ask the user to stop what writes there, then follow the rerun steps above: with a yes, delete that run's parts with `delete_asset`, and run again with a new prefix.
+Exit status 1 after `tar: <file>: file changed as we read it` and `Packing or uploading stopped` means something wrote to `/workspace` during the run. `tar` still read to the end, so every part was uploaded (and is billed) but the manifest was not. Ask the user to pause or stop what writes there, then follow the rerun steps above: with a yes, delete that run's parts with `delete_asset`, and run again with a new prefix.
 
 ### Receiving pod
 
