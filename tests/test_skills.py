@@ -34,6 +34,18 @@ PRIVATE_TOKEN_DIGESTS = {
     "ec6f049478046f72becb006a2339202eae93911281dd610a7c869adec1ba3297",
 }
 FORBIDDEN_PATTERN = re.compile(r"(meshive|mshv|mshoa)_[A-Za-z0-9]{16,}")
+REQUIRED_TOOLS = {
+    "meshive-pod-doctor": {"pods", "logs", "pod_history", "command_status"},
+    "meshive-pod-deploy": {
+        "gpus",
+        "estimate_pod",
+        "templates",
+        "create_pod",
+        "pods",
+        "logs",
+        "operation_status",
+    },
+}
 SKILLS = ROOT / "skills"
 SKILL_DIRS = sorted(p for p in SKILLS.iterdir() if p.is_dir()) if SKILLS.is_dir() else []
 
@@ -121,6 +133,15 @@ class SkillChecks(unittest.TestCase):
                 self.assertIn("\n## Tools\n", body)
                 self.assertIn("\n## When a tool is missing\n", body)
                 self.assertTrue(tool_table_names(body), "## Tools table has no tool names")
+
+    def test_required_tools_listed(self):
+        for name, required in REQUIRED_TOOLS.items():
+            with self.subTest(skill=name):
+                path = SKILLS / name / "SKILL.md"
+                self.assertTrue(path.is_file(), f"{name} has no SKILL.md")
+                _, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+                missing = required - set(tool_table_names(body))
+                self.assertFalse(missing, f"{name} Tools table lacks {sorted(missing)}")
 
     def test_relative_links_resolve(self):
         for skill in SKILL_DIRS:
