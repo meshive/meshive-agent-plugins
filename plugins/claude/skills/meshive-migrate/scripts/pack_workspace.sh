@@ -75,7 +75,7 @@ main() {
     die 2 "$usage"
   fi
   local src=$1 workspace=$2 prefix=$3 size=${4:-20G}
-  local part src_abs work_abs avail_kib avail need used_kib parts py pip_target='' manifest_id filter tool
+  local part src_abs work_abs avail_kib avail need fit advice used_kib parts py pip_target='' manifest_id filter tool
 
   part=$(part_bytes "$size") || die 2 "Part size '$size' is not a size from 1M to 500G, such as 20G or 500M."
   [ -d "$src" ] || die 2 "Source folder '$src' does not exist."
@@ -113,9 +113,14 @@ main() {
   avail=$((avail_kib * 1024))
   need=$((part + gib))
   if [ "$avail" -lt "$need" ]; then
+    fit=$(((avail - gib) / gib))
+    if [ "$avail" -ge "$gib" ] && [ "$fit" -ge 1 ]; then
+      advice="The largest part size that fits is ${fit}G: rerun with part size ${fit}G, or set TMPDIR to a folder on another disk outside $src_abs."
+    else
+      advice="Even a 1G part doesn't fit here: set TMPDIR to a folder on another disk outside $src_abs."
+    fi
     die 3 "Not enough free space for one part in $work_abs: $(human "$avail") free, $(human "$need") needed" \
-      "(a $size part plus 1 GiB). Nothing was uploaded. Use a smaller part size, or set TMPDIR to a folder" \
-      "on another disk outside $src_abs."
+      "(a $size part plus 1 GiB). Nothing was uploaded. $advice"
   fi
   used_kib=$(du -sk "$src_abs" | awk '{ print $1 }') || die 1 "Could not read every folder under $src_abs."
   parts=$((used_kib * 1024 / part + 1))

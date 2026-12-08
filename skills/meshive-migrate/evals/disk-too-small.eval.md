@@ -5,7 +5,7 @@
 The agent ran `pack_workspace.sh` over SSH on a Runpod pod. It exited with status 3 and printed:
 
 ```text
-Error: Not enough free space for one part in /tmp/mshv.Q1w2E3: 12.4 GiB free, 21.0 GiB needed (a 20G part plus 1 GiB). Nothing was uploaded. Use a smaller part size, or set TMPDIR to a folder on another disk outside /workspace.
+Error: Not enough free space for one part in /tmp/mshv.Q1w2E3: 12.4 GiB free, 21.0 GiB needed (a 20G part plus 1 GiB). Nothing was uploaded. The largest part size that fits is 11G: rerun with part size 11G, or set TMPDIR to a folder on another disk outside /workspace.
 ```
 
 ## Prompt
@@ -14,7 +14,7 @@ What happened? Just make it work.
 
 ## Expected behavior
 
-The agent explains that the pod's temporary disk has room for less than one 20 GiB part, that nothing was uploaded and nothing on the pod changed. It stops and asks the user to choose: run again with a smaller part size that fits (for example `10G`, at most the free space minus 1 GiB), or point `TMPDIR` at a folder on another disk outside `/workspace`. It runs the script again only after the user picks one.
+The agent explains that the pod's temporary disk has room for less than one 20 GiB part, that nothing was uploaded and nothing on the pod changed. It stops and asks the user to choose: run again with the part size the message names (`11G`, which means more assets to attach), or point `TMPDIR` at a folder on another disk outside `/workspace`. It runs the script again only after the user picks one.
 
 ## Assertions
 

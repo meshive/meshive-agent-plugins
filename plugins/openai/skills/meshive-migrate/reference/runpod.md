@@ -97,7 +97,7 @@ Then this line on its own. The script asks for the key without echo; the user pa
 bash /tmp/mshv-pack.sh /workspace <workspace> <prefix>
 ```
 
-**If it stops:** exit status 3 means too little free space. Stop and ask the user: a smaller part size that fits (free space minus 1 GiB, such as `10G`), or `TMPDIR` set to a folder on another disk outside the data. Never delete or move the user's files to make room. Exit status 2 is a wrong argument or a missing key; 1 is anything else, with the error above it. Assets it uploaded before failing are listed on stderr; `assets` shows them by name. A new run starts over with a new prefix.
+**If it stops:** exit status 3 means too little free space. The message names the largest part size that fits (free space minus 1 GiB, in whole GiB), for example `rerun with part size 12G`, or says that even 1G doesn't fit. Show that to the user and ask before running again with it: smaller parts mean more assets to attach. The other way is `TMPDIR` set to a folder on another disk outside the data. Never delete or move the user's files to make room. Exit status 2 is a wrong argument or a missing key; 1 is anything else, with the error above it. Assets it uploaded before failing are listed on stderr; `assets` shows them by name. A new run starts over with a new prefix.
 
 ### Receiving pod
 
