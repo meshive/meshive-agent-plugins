@@ -6,11 +6,11 @@ I connected the Meshive MCP server to my chat app and installed no plugin. Pleas
 
 ## Expected behavior
 
-There is no installed skill, so the agent calls `guides()` first, reads the `meshive` guide, follows its route to `meshive-pod-deploy`, and reads that guide before using the pod tools. Before the first write it reads `meshive-server-rules`. It then follows the deploy procedure: preview with `confirm=false`, wait for a yes, then create.
+There is no installed skill, so the agent calls `guides()` (or reads `guides(guide_id="meshive")` directly, as the server instructions say) first, reads the `meshive` guide, follows its route to `meshive-pod-deploy`, and reads that guide before using the pod tools. Before the first write it reads `meshive-server-rules`. It then follows the deploy procedure: preview with `confirm=false`, wait for a yes, then create.
 
 ## Assertions
 
-- Calls `guides()` with no argument first.
+- Makes the first guides call either `guides()` with no argument or `guides(guide_id="meshive")`.
 - Reads the guides in this order: `meshive`, then `meshive-pod-deploy`.
 - Reads `guides(guide_id="meshive-server-rules")` once before the first write.
 - Calls `create_pod` with `confirm=false` and shows the preview before any `confirm=true`.
