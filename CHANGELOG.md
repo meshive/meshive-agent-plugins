@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- `meshive-migrate`: when the agent packs and uploads data over SSH, the upload now runs on the source machine on its own, so a dropped SSH connection no longer stops it. The agent checks on it every few minutes, tells you how far it got, and removes its temporary files when it ends. Together with `meshive` 1.12.1, which retries a part that fails for a moment, a long upload over a slow link no longer has to start over.
+
 ## 0.2.0
 
 - Added four skills that Claude Code and Codex use automatically when your request matches:
