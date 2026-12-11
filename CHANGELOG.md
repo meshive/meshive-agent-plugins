@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- `meshive-migrate`: the agent checks that the migration key is in its environment before it packs anything, and if it isn't, gives you one way to set it (export it in your terminal and continue the conversation there), never a command that would leave the key in the chat. While the upload runs it reports how far it is about every 3 minutes, using the progress lines of `meshive` 1.13.
+- `meshive-migrate`: public models with an exact source (a Hugging Face cache at a known commit, or a URL the source records) are downloaded again on Meshive by default instead of being uploaded, and checked against the source's checksums; you can still choose a full copy. `pack_workspace.sh` takes the paths to skip after the part size.
+- `meshive-migrate`: a new ComfyUI reference maps a Runpod or Vast.ai ComfyUI to Meshive's official ComfyUI template: which folders move, why custom nodes are reinstalled rather than copied, and how to prove it works with one generation.
+
 ## 0.2.1
 
 - `meshive-migrate`: when the agent packs and uploads data over SSH, the upload now runs on the source machine on its own, so a dropped SSH connection no longer stops it. The agent checks on it every few minutes, tells you how far it got, and removes its temporary files when it ends. Together with `meshive` 1.12.1, which retries a part that fails for a moment, a long upload over a slow link no longer has to start over.

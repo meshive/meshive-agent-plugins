@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import sync_skills  # noqa: E402
 
-PLUGIN_VERSION = "0.2.1"
+PLUGIN_VERSION = "0.2.2"
 ALLOWED_HOSTS = {
     "docs.meshive.ai",
     "meshive.ai",
@@ -61,7 +61,7 @@ REQUIRED_TOOLS = {
         "deploy_serving",
     },
 }
-MIGRATE_REFERENCES = ["runpod.md", "vast-ai.md", "code-changes.md"]
+MIGRATE_REFERENCES = ["runpod.md", "vast-ai.md", "code-changes.md", "comfyui.md"]
 SKILLS = ROOT / "skills"
 SKILL_DIRS = sorted(p for p in SKILLS.iterdir() if p.is_dir()) if SKILLS.is_dir() else []
 
