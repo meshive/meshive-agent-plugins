@@ -7,7 +7,7 @@
     {
       "name": "meshive",
       "source": "./plugins/claude",
-      "description": "Check GPU rental prices and manage Meshive pods, storage, model deployments, and tasks."
+      "description": "Check GPU rental prices and manage Meshive pods, storage, model deployments, and tasks, with skills for deploying, fixing and migrating pods."
     }
   ]
 }
