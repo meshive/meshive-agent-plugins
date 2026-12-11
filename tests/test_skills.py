@@ -61,7 +61,7 @@ REQUIRED_TOOLS = {
         "deploy_serving",
     },
 }
-MIGRATE_REFERENCES = ["runpod.md", "vast-ai.md", "code-changes.md"]
+MIGRATE_REFERENCES = ["runpod.md", "vast-ai.md", "code-changes.md", "comfyui.md"]
 SKILLS = ROOT / "skills"
 SKILL_DIRS = sorted(p for p in SKILLS.iterdir() if p.is_dir()) if SKILLS.is_dir() else []
 
