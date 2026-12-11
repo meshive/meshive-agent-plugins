@@ -1,6 +1,6 @@
 {
   "name": "meshive",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Check GPU rental prices and manage Meshive pods, storage, model deployments, and tasks, with skills for deploying, fixing and migrating pods.",
   "author": {
     "name": "Meshive",
