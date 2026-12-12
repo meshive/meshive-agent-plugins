@@ -85,13 +85,13 @@ First ask the user to pause or stop whatever in their pod writes to `/workspace`
   ssh -T -p <port> -i <key-path> <user>@<host> 'read -r MESHIVE_API_KEY && export MESHIVE_API_KEY && cat > /tmp/mshv-pack.sh || exit 1; nohup setsid sh -c "bash /tmp/mshv-pack.sh /workspace <workspace> <prefix> 20G <skip-path> ... > /tmp/mshv-<prefix>.out 2> /tmp/mshv-<prefix>.err; echo \$? > /tmp/mshv-<prefix>.status" < /dev/null > /dev/null 2>&1 & echo started'
 ```
 
-Copy it as written: the `|| exit 1;` before `nohup` keeps only the run in the background. Leave out `20G <skip-path> ...` when nothing is skipped; a skip path with spaces goes in single quotes. If it doesn't print `started`, or `setsid` is missing, nothing ran: tell the user. The run lasts as long as the uploads. Check it about every 3 minutes, not in one long wait (in Claude Code, a background `sleep 180`, then this), and each time tell the user the last `Uploaded … (N%), … /s` line and the time left it implies; before the first such line, how long it has run and which part is going:
+Copy it as written: the `|| exit 1;` before `nohup` keeps only the run in the background. Leave out `20G <skip-path> ...` when nothing is skipped; a skip path with spaces goes in single quotes. If it doesn't print `started`, or `setsid` is missing, nothing ran: tell the user. The run lasts as long as the uploads. Never wait for the end in one go, such as a loop or a background job that runs until the status file appears. End every wait within 3 minutes (in Claude Code, a background `sleep 180`; a long foreground `sleep` is refused), then run this and tell the user the last `Uploaded … (N%), … /s` line and the time left it implies before waiting again; before the first such line, how long it has run and which part is going:
 
 ```bash
 ssh -T -p <port> -i <key-path> <user>@<host> 'cat /tmp/mshv-<prefix>.status 2>/dev/null || echo running; tail -n 3 /tmp/mshv-<prefix>.err'
 ```
 
-When the status file holds a number, the run has ended with that exit status: read the ids with `cat /tmp/mshv-<prefix>.out`, the progress and errors in the `.err` file, then remove `/tmp/mshv-pack.sh` and the three `/tmp/mshv-<prefix>.*` files. Before running it again, check that no run is still going (no status file yet, or `ls -d /tmp/mshv.*` on the source; a run that ended removes its own folder), then look in `assets` for `<prefix>-part-*` and `<prefix>-manifest`. The script can't resume, so with the user's yes delete those with `delete_asset` before a new run with a new prefix, rather than leaving duplicates that are billed.
+When the status file holds a number, the run has ended with that exit status: read the ids with `cat /tmp/mshv-<prefix>.out`, the progress and errors in the `.err` file, then remove `/tmp/mshv-pack.sh` and the three `/tmp/mshv-<prefix>.*` files at once, without asking: only this run made them. Before running it again, check that no run is still going (no status file yet, or `ls -d /tmp/mshv.*` on the source; a run that ended removes its own folder), then look in `assets` for `<prefix>-part-*` and `<prefix>-manifest`. The script can't resume, so with the user's yes delete those with `delete_asset` before a new run with a new prefix, rather than leaving duplicates that are billed.
 
 ### Without a shell
 
@@ -177,12 +177,18 @@ Read each part's and the manifest's `connection_id` with `pods(pod=..., include_
 
 Download a model again on Meshive, instead of uploading it, only when its exact source is known and it is public:
 
-- A Hugging Face cache folder `models--<org>--<name>` whose `snapshots/<commit>` the app uses: the repo `<org>/<name>` at that commit. Skip only its `blobs` folder; the snapshot links and refs travel in the parts.
+- A Hugging Face cache folder `models--<org>--<name>` whose `snapshots/<commit>` the app uses: the repo `<org>/<name>` at that commit. Skip the files its snapshot links resolve to, not a folder: huggingface_hub 2.x keeps them in a `blobs` folder at the top of the cache, and `models--<org>--<name>/blobs` holds only links to them; older versions keep them in `models--<org>--<name>/blobs`. The links and refs travel in the parts.
 - A file whose URL the source records, such as the model list of a Vast.ai provisioning script.
 
 Private, gated or unknown files are copied. List both groups with their sizes in the plan; the user may choose a full copy.
 
-1. Pass them to the script as skip paths relative to the source folder, for example `20G hf/models--Qwen--Qwen2.5-1.5B-Instruct/blobs ComfyUI/models/checkpoints/model.safetensors`.
+1. Pass them to the script as skip paths relative to the source folder, for example `20G hf/blobs/3a/3a9f… hf/blobs/c1/c1e0… ComfyUI/models/checkpoints/model.safetensors`. For a Hugging Face model, list its files on the source, from the source folder:
+
+   ```bash
+   cd /workspace && find hf/models--Qwen--Qwen2.5-1.5B-Instruct/snapshots -type l -exec readlink -f {} \; | sed "s|^$(pwd -P)/||" | sort -u
+   ```
+
+   A printed path that still starts with `/` lies outside the source folder, so there is nothing to skip for it.
 2. After the unpack, download them in the receiving pod to the same paths, in the background with `run_command`: `hf download <org>/<name> --revision <commit> --cache-dir <cache folder>` (`huggingface-cli download` on older images), or `curl -fL -o <path> '<url>'`.
 3. Check them against `mshv-skipped.sha256` (Verify). A file that fails, a download that needs a token, or an image without these tools: copy those files instead, with another run of the script on that folder and a new prefix.
 
