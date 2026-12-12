@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- `meshive-migrate`: a Hugging Face model is left out of the upload by the files its snapshot links point to, so the newer cache layout (huggingface_hub 2.x keeps the files in a `blobs` folder at the top of the cache) is no longer uploaded in full before it is downloaded again.
+- `meshive-migrate`: the agent waits through every long step itself (upload, unpack, checksum check, downloads, pod start), at most 3 minutes at a time, and reports progress each time instead of asking you to say "continue". Every step that creates, restarts or deletes something waits for your yes to its own preview.
+- `meshive-migrate`: the key command is shown on one line in a code block, the source's temporary files are removed as soon as the run ends, and `pack_workspace.sh` needs only the data size plus 1 GiB of free space when all the data is smaller than one part.
+- `meshive-migrate`: for ComfyUI, the agent compares the source's custom nodes with the Meshive pod's and names only the ones you need to install.
+
 ## 0.2.2
 
 - `meshive-migrate`: the agent checks that the migration key is in its environment before it packs anything, and if it isn't, gives you one way to set it (export it in your terminal and continue the conversation there), never a command that would leave the key in the chat. While the upload runs it reports how far it is about every 3 minutes, using the progress lines of `meshive` 1.13.
