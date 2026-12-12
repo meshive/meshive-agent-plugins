@@ -8,7 +8,7 @@ metadata:
 
 # Migrate from Runpod or Vast.ai
 
-Move one workload at a time: read the source, agree a plan and hourly cap, rebuild on Meshive, copy the data and prove it arrived. If `guides` is listed and you haven't read `meshive-server-rules` this session, read it before the first write.
+If `guides` is listed and you haven't read `meshive-server-rules` this session, read it before the first write.
 
 ## Tools
 
@@ -35,18 +35,19 @@ Move one workload at a time: read the source, agree a plan and hourly cap, rebui
 
 ## When a tool is missing
 
-If a tool is not in your list (hidden by the client, or no write rights), say so. With a shell, use the matching `meshive` CLI command (`gpus`, `templates`, `pods`, `pod`, `logs`, `pod-create`, `pod-update`, `pod-exec`, `pod-exec-status`, `asset-upload`, `assets`, `storages`, `storage-create`, `model-detect`, `model-register`, `serving-deploy`); without one, point the user to the console (https://console.meshive.ai). Never invent results or claim something was created or moved.
+If a tool is not in your list (hidden by the client, or no write rights), say so. With a shell, use the matching `meshive` CLI command (`meshive --help` lists them); without one, point the user to the console (https://console.meshive.ai). Never invent results or claim something was created or moved.
 
 ## Rules
 
 1. **Inventory first.** Read everything about the workload before planning, with a source MCP server's read tools or the references' commands.
 2. **The source is read only.** Never stop, start, edit, delete or write anything on Runpod or Vast.ai, and don't suggest it, except the references' temporary steps (each with its cost and a yes) and putting back what this migration started.
-3. **Plan, cap, then yes.** Show a plan table (source item, Meshive target, how it moves, hourly and temporary costs) and an hourly cap. Create nothing billable before the yes; pass the cap as `max_price_per_hour` or `price_cap_per_hour`.
+3. **Plan, cap, then yes.** Show a plan table (source item, Meshive target, how it moves, hourly and temporary costs) and an hourly cap. Create nothing billable before the yes; pass the cap as `max_price_per_hour` or `price_cap_per_hour`. Every `confirm=true` needs a yes to its own preview; a plan yes or "carry on" is not one.
 4. **Secrets by name only.** Carry over the names of secret variables and registry logins, never their values: don't repeat values the source shows or ask for one in chat. The user enters values in the console.
 5. **One workload at a time.** Finish and verify one pod, volume or endpoint first.
 6. **Verify with evidence.** Data has moved only when the manifest check passes; an app works only when it has done one real job (a generation, an inference request): HTTP 200 alone is not enough.
 7. **Source cleanup only on request.** Don't offer to stop or delete source resources. If asked, do it only after verification, name what goes, and get a separate yes.
 8. **Say what can't move.** List every gap in the plan.
+9. **Wait in short steps.** Follow every long run (upload, unpack, check, download, pod start) yourself, at most 3 minutes per wait (Claude Code: a background `sleep 180`), and after each tell the user the progress and time left. Never end your turn asking the user to say "continue".
 
 ## Scope
 
@@ -61,8 +62,8 @@ If a tool is not in your list (hidden by the client, or no write rights), say so
 2. **Plan** with the field maps, `gpus`, `templates` and `estimate_pod`. Public models with an exact source (Hugging Face cache `models--org--name/snapshots/<commit>`, or a URL the source records) download again by default instead of uploading; list them apart, and the user may choose a full copy. For a Hugging Face model, skip the files its snapshot links resolve to, not a `blobs` folder ([Public models](reference/runpod.md#public-models)). Wait for a yes.
 3. **Template**: an official one for the app, moving only the user's data folders, not the source's app code or files tied to its version (say what you leave); or `save_template(name=..., image=...)` with the whole start command, since it replaces ENTRYPOINT and CMD. ComfyUI: [reference/comfyui.md](reference/comfyui.md).
 4. **Data** (commands in the references):
-   1. **Key first.** Check `[ -n "$MESHIVE_MIGRATE_KEY" ] && echo set`, never printing it. If unset, ask the user to create a 1-day Read & write key (Credentials › SDK & CLI keys), end this session, run `read -rs MESHIVE_MIGRATE_KEY && export MESHIVE_MIGRATE_KEY` in their own terminal and start you again there in this conversation (Claude Code: `claude --continue`). Never offer a `!` command or chat for the key, or hand the user the SSH packing command: you start it.
-   2. **Pack and upload** with [scripts/pack_workspace.sh](scripts/pack_workspace.sh), detached on the source, skipping the models to download again. Never wait for the end in one go: end every wait within 3 minutes, then tell the user the last `Uploaded … (N%)` line and the time left before waiting again. If it reports too little space, stop and ask. When it ends, delete its `/tmp/mshv-*` files on the source without asking.
+   1. **Key first.** Check `[ -n "$MESHIVE_MIGRATE_KEY" ] && echo set`, never printing it. If unset, ask the user to create a 1-day Read & write key (Credentials › SDK & CLI keys), end this session, run `read -rs MESHIVE_MIGRATE_KEY && export MESHIVE_MIGRATE_KEY` (one line, in a code block) in their own terminal and start you again there in this conversation (Claude Code: `claude --continue`). Never offer a `!` command or chat for the key, or hand the user the SSH packing command: you start it.
+   2. **Pack and upload** with [scripts/pack_workspace.sh](scripts/pack_workspace.sh), detached on the source, skipping the models to download again. At each wait (rule 9), report the last `Uploaded … (N%)` line. If it reports too little space, stop and ask. When it ends, delete its `/tmp/mshv-*` files on the source without asking.
    3. **Receiving pod**: `create_pod` with `command="sleep infinity"`, storage at the source path and the asset ids in `input_assets`, after preview and a yes.
    4. **Unpack** with `run_command(background=true)`; follow it with `command_status`.
    5. **Verify** against the manifest; download the skipped models and check them against `mshv-skipped.sha256`.

@@ -60,7 +60,7 @@ df -h /tmp
 
 `scripts/pack_workspace.sh <source-dir> <meshive-workspace> <asset-name-prefix> [part-size, default 20G [skip-path ...]]` runs where the data is and only reads `<source-dir>`:
 
-1. **Free space.** It stops with exit status 3 unless the temporary folder (under `$TMPDIR`, default `/tmp`, outside the source) has the part size plus 1 GiB free: 21 GiB at the default.
+1. **Free space.** It stops with exit status 3 unless the temporary folder (under `$TMPDIR`, default `/tmp`, outside the source) has the part size plus 1 GiB free: 21 GiB at the default, or less when all the data is smaller than one part.
 2. **Temporary CLI.** It installs the `meshive` CLI into a Python venv in that folder, or with `pip install --target` when the image has no venv. Nothing is installed into the system.
 3. **Manifest.** `mshv-manifest.sha256` holds the SHA-256 of every file; `mshv-tree.txt` lists every folder and symbolic link with its target. Each skip path (a file or folder relative to `<source-dir>`) stays out of the parts and of these two lists; the checksums of its files go to `mshv-skipped.sha256`.
 4. **Key.** It reads `MESHIVE_API_KEY` from the environment, or asks on the terminal without echo. It never takes the key as an argument or writes it to a file.
@@ -72,7 +72,7 @@ It prints the asset ids on stdout, one per line, the parts in order and the mani
 
 Ask the user to create an API key in the console (**Credentials › SDK & CLI keys**), **Read & write**, expiring after 1 day. It must reach the source only through an environment variable: never in chat, in a file, or as a command argument.
 
-With a shell, the key has to be in the environment your commands run in. Check it with `[ -n "$MESHIVE_MIGRATE_KEY" ] && echo set`, never by printing it. If it isn't set, give the user one way: end this session, run `read -rs MESHIVE_MIGRATE_KEY && export MESHIVE_MIGRATE_KEY` in their own terminal (it waits, silently, for the key and Enter), and start you again from that terminal in this conversation (Claude Code: `claude --continue`). Don't suggest a `!` command for it: that shell ends with the command, so the variable is gone, and the line lands in the transcript. Don't hand the user an SSH command to run the script either: in the foreground a dropped connection stops the upload.
+With a shell, the key has to be in the environment your commands run in. Check it with `[ -n "$MESHIVE_MIGRATE_KEY" ] && echo set`, never by printing it. If it isn't set, give the user one way: end this session, run `read -rs MESHIVE_MIGRATE_KEY && export MESHIVE_MIGRATE_KEY` in their own terminal (it waits, silently, for the key and Enter; show it on one line in a code block, since a line break in the copy breaks it), and start you again from that terminal in this conversation (Claude Code: `claude --continue`). Don't suggest a `!` command for it: that shell ends with the command, so the variable is gone, and the line lands in the transcript. Don't hand the user an SSH command to run the script either: in the foreground a dropped connection stops the upload.
 
 ### Run the script
 
@@ -135,7 +135,7 @@ find /inputs -maxdepth 2 | sort
 cat /inputs/<prefix>-part-*/part-* | tar -C /workspace -xf -
 ```
 
-Check `command_status(pod=..., run_id=...)` every few minutes until `state` is `exited`; `exit_code` must be 0.
+Wait for it yourself, as for the upload: at most 3 minutes per wait (in Claude Code, a background `sleep 180`), then `command_status(pod=..., run_id=...)` and a line to the user on where it stands, until `state` is `exited`; `exit_code` must be 0. Never end your turn asking the user to say "continue": the same goes for the check and the downloads below.
 
 ### Verify
 

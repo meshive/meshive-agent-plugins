@@ -112,6 +112,10 @@ class PackWorkspace(unittest.TestCase):
         self.assertEqual(len((manifest / "mshv-manifest.sha256").read_text().splitlines()), 5)  # every regular file
         self.assertFalse((manifest / "mshv-skipped.sha256").exists())
 
+    def test_a_part_larger_than_the_data_needs_only_the_data_free(self):
+        done = self.run_script("500G")  # no test disk has 501 GiB free; the source is a few MiB
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_skip_path_outside_the_source_is_refused(self):
         for bad in ("../etc", "/etc", "missing"):
             with self.subTest(skip=bad):
@@ -135,7 +139,7 @@ if not gnu_tools():
                  "cp -r /repo /tmp/r && cd /tmp/r && python3 -B -m unittest tests.test_pack_workspace -v"],
                 capture_output=True, text=True, timeout=900)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            self.assertIn("Ran 3 tests", done.stderr)
+            self.assertIn("Ran 4 tests", done.stderr)
 
 
 if __name__ == "__main__":
