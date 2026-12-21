@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `meshive-migrate`: the key step points to the console's **Credentials › API keys** tab, the new name of the SDK & CLI keys tab. The same key works for the SDK, the CLI and the REST API.
+
 ## 0.2.3
 
 - `meshive-migrate`: a Hugging Face model is left out of the upload by the files its snapshot links point to, so the newer cache layout (huggingface_hub 2.x keeps the files in a `blobs` folder at the top of the cache) is no longer uploaded in full before it is downloaded again.
