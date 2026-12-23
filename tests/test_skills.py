@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import sync_skills  # noqa: E402
 
-PLUGIN_VERSION = "0.2.3"
+PLUGIN_VERSION = "0.2.4"
 ALLOWED_HOSTS = {
     "docs.meshive.ai",
     "meshive.ai",

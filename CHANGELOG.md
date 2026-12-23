@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.4
 
+- `meshive-pod-deploy`: the agent can pick a machine by CUDA version, country, uptime and network speed. `gpus` and `cpus` list these for each machine and filter on them, and `min_cuda` on `create_pod` places the pod only on a machine whose GPU driver supports that CUDA version or later. The agent says that the other filters narrow the list only.
+- `meshive-migrate`: Vast.ai offer search filters map to the same `gpus` filters, and a CUDA requirement to `min_cuda`.
 - `meshive-migrate`: the key step points to the console's **Credentials › API keys** tab, the new name of the SDK & CLI keys tab. The same key works for the SDK, the CLI and the REST API.
 
 ## 0.2.3
