@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5
+
+- `meshive-pod-doctor`: before a pod moves to another machine, the agent names every path the move deletes, the template's folders (outputs, inputs, models...) as well as the scratch disk, and asks for your consent to that. Storage you attached is not deleted.
+- `meshive-pod-deploy`: the agent knows that a spot pod that is reclaimed moves to another machine and loses its scratch disk and template folders.
+
 ## 0.2.4
 
 - `meshive-pod-deploy`: the agent can pick a machine by CUDA version, country, uptime and network speed. `gpus` and `cpus` list these for each machine and filter on them, and `min_cuda` on `create_pod` places the pod only on a machine whose GPU driver supports that CUDA version or later. The agent says that the other filters narrow the list only.
