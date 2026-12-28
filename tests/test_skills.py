@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import sync_skills  # noqa: E402
 
-PLUGIN_VERSION = "0.2.4"
+PLUGIN_VERSION = "0.2.5"
 ALLOWED_HOSTS = {
     "docs.meshive.ai",
     "meshive.ai",
@@ -171,6 +171,12 @@ class SkillChecks(unittest.TestCase):
         links = set(re.findall(r"\]\(([^)\s#]+)", path.read_text(encoding="utf-8")))
         for name in ("meshive-pod-deploy", "meshive-pod-doctor", "meshive-migrate"):
             self.assertIn(f"../{name}/SKILL.md", links)
+
+    def test_move_consent_covers_template_folders(self):
+        text = skill_text(SKILLS / "meshive-pod-doctor")
+        for needle in ("its template's folders", "`folders_deleted`", "`scratchDiskPaths`"):
+            self.assertIn(needle, text)
+        self.assertIn("loses its scratch disk and template folders", skill_text(SKILLS / "meshive-pod-deploy"))
 
     def test_migrate_references_exist(self):
         skill = SKILLS / "meshive-migrate"
