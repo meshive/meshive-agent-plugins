@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `meshive-pod-doctor`: the agent tells apart why a pod can't be reached (its machine, a network storage, Meshive, or the app in the pod) and no longer suggests a restart when only waiting helps. It knows when a waiting pod will never start on its machine, treats running out of RAM and out of GPU memory as different problems, and says which files a stop or a restart erases before it asks.
+
 ## 0.2.5
 
 - `meshive-pod-doctor`: before a pod moves to another machine, the agent names every path the move deletes, the template's folders (outputs, inputs, models...) as well as the scratch disk, and asks for your consent to that. Storage you attached is not deleted.
