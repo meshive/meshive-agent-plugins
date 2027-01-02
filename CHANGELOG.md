@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `meshive-pod-doctor`: the agent tells apart why a pod can't be reached (its machine, a network storage, Meshive, or the app in the pod) and no longer suggests a restart when only waiting helps. It knows when a waiting pod will never start on its machine, treats running out of RAM and out of GPU memory as different problems, and says which files a stop or a restart erases before it asks.
+- `meshive-pod-doctor`: the agent tells apart why a pod can't be reached (its machine, a network storage, Meshive, or the app in the pod) and no longer suggests a restart when only waiting helps. It knows when a waiting pod will never start on its machine, treats running out of RAM and out of GPU memory as different problems, and says which files a stop or a restart erases before it asks. It tells a pod that filled its own system disk from one whose machine ran low on space.
 
 ## 0.2.5
 
